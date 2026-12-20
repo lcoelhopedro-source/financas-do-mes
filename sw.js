@@ -1,5 +1,5 @@
 // Guarda o app no iPhone para abrir sem internet.
-const V = 'financas-v1';
+const V = 'financas-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

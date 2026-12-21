@@ -188,6 +188,10 @@ footer p{margin:0 0 12px;max-width:70ch}
  input.f{min-height:44px}
  .go{min-height:50px}
 }
+.close{margin:14px 0 4px;padding:14px;border:3px solid var(--ink);display:grid;gap:12px}
+.close b{display:block;font-weight:800;font-stretch:112%;font-size:18px;line-height:1.15}
+.close span{display:block;font-size:14px;color:var(--mut);margin-top:4px}
+.close .go{font-size:16px;min-height:48px}.close .ghost{min-height:48px}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 </style>
 </head>
@@ -207,6 +211,10 @@ footer p{margin:0 0 12px;max-width:70ch}
  </div>
 </header>
 <main class="wrap">
+<div class="close" id="close" hidden>
+ <div class="ct"><b id="clT"></b><span id="clS"></span></div>
+ <div class="acts"><button class="go" id="clGo" type="button">Gerar Excel e enviar</button><button class="ghost" id="clNo" type="button">Agora não</button></div>
+</div>
 <div id="mv">
  <div class="strip" id="strip"><div><small>Gasto</small><b id="sG">—</b></div><div><small id="sRk">Resta</small><b id="sR">—</b></div><div><small id="sDk">Por dia</small><b id="sD">—</b></div></div>
  <div class="hero">
@@ -265,7 +273,7 @@ footer p{margin:0 0 12px;max-width:70ch}
    <h2 id="lt">Lançamentos</h2>
    <div class="tools">
     <input id="q" type="search" placeholder="Buscar…" aria-label="Buscar lançamentos">
-    <button id="csv" type="button">Exportar CSV</button>
+    <button id="csv" type="button">Relatório (Excel)</button>
    </div>
   </div>
   <div class="chips" id="fc"></div>
@@ -298,7 +306,7 @@ footer p{margin:0 0 12px;max-width:70ch}
   <div class="two">
    <div><h2 id="ych">Para onde foi o dinheiro no ano</h2><div id="ycl"></div><h2 class="h2b" id="yih">Onde você investiu</h2><div id="yil"></div></div>
    <div>
-    <div class="lh"><h2>Resumo por mês</h2><div class="tools"><button id="ycsv" type="button">Exportar ano (CSV)</button></div></div>
+    <div class="lh"><h2>Resumo por mês</h2><div class="tools"><button id="ycsv" type="button">Relatório do ano (Excel)</button></div></div>
     <div class="scroll"><table class="yt"><thead><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Investido</th><th>Sobra</th></tr></thead><tbody id="ytb"></tbody><tfoot id="ytf"></tfoot></table></div>
    </div>
   </div>
@@ -309,6 +317,7 @@ footer p{margin:0 0 12px;max-width:70ch}
 <div id="upd" hidden role="status"><span>Nova versão do app pronta.</span><button id="updb" type="button">Atualizar</button></div>
 <div id="toast" hidden role="status"><span id="tm"></span><button id="tu" type="button">Desfazer</button></div>
 
+<script src="xlsx.js"></script>
 <script>
 {
 const DC=[['ali','Alimentação'],['mer','Mercado'],['tra','Transporte'],['mor','Moradia'],['con','Contas'],['sau','Saúde'],['laz','Lazer'],['com','Compras'],['edu','Educação'],['pet','Pets'],['out','Outros']];
@@ -338,12 +347,13 @@ const monthBounds=k=>{const[y,m]=k.split('-').map(Number);return{y,m,days:new Da
 const budget=()=>S.budget??cfg.budget;
 
 /* ---------- arquivos (backup/CSV) ---------- */
-async function saveFile(name,data,mime){
+async function saveFile(name,data,mime,text){
  const file=new File([data],name,{type:mime});
  if(navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file],title:name});return true}catch(e){if(e?.name==='AbortError')return false}
+  try{await navigator.share(text?{files:[file],title:name,text}:{files:[file],title:name});return true}catch(e){if(e?.name==='AbortError')return false}
  }
  try{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch{}
+ if(typeof data!=='string'){toast('Não foi possível gerar o arquivo aqui',false);return false}
  try{await navigator.clipboard.writeText(data);toast('Copiado — cole numa nota',false);return false}catch{toast('Não foi possível salvar o arquivo',false);return false}
 }
 
@@ -517,13 +527,7 @@ $('q').addEventListener('input',render);
 $('fc').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fcat=b.dataset.f;render()}};
 $('list').onclick=e=>{const a=e.target.closest('[data-e]'),x=e.target.closest('[data-x]');if(a)startEdit(a.dataset.e);if(x)del(x.dataset.x)};
 $('tu').onclick=()=>{if(lastDel&&lastDel.k===ym){S.entries.push(lastDel.en);save();render()}lastDel=null;$('toast').hidden=true};
-const rows=()=>S.entries.slice().sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.ts-b.ts).map(e=>({Data:e.day.split('-').reverse().join('/'),Tipo:TN[e.t]||'Despesa',Categoria:catName(e.t,e.c),Pagamento:e.p||'',Descrição:e.d||'',Valor:(e.t==='d'?'-':'')+e.v.toFixed(2).replace('.',',')}));
-$('csv').onclick=async()=>{
- const r=rows();if(!r.length){toast('Nada para exportar neste mês',false);return}
- const cols=Object.keys(r[0]),q=v=>/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
- const csv='\ufeff'+[cols.join(';')].concat(r.map(o=>cols.map(c=>q(String(o[c]))).join(';'))).join('\n');
- await saveFile(`financas-${ym}.csv`,csv,'text/csv');
-};
+$('csv').onclick=()=>sendReport(ym);
 
 /* ---------- visão anual ---------- */
 const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -582,22 +586,78 @@ function renderYear(){
 $('vM').onclick=()=>setView('m');$('vA').onclick=()=>setView('a');
 const goMonth=e=>{const b=e.target.closest('[data-m]');if(b){ym=b.dataset.m;setView('m');scrollTo(0,0)}};
 $('yc').onclick=goMonth;$('ytb').onclick=goMonth;
-$('ycsv').onclick=async()=>{
- const Y=yearData(yy),n=v=>v.toFixed(2).replace('.',',');
- const lines=['Mês;Receitas;Despesas;Investido;Sobra'].concat(Y.map(m=>`${MNL[m.i]};${n(m.r)};${n(m.d)};${n(m.iv)};${n(m.r-m.d-m.iv)}`));
- const all=[];Y.forEach(m=>{const k=m.k,src=k===ym?S:(ls.get('fin.m.'+k)||{entries:[]});(src.entries||[]).forEach(e=>all.push(e))});
- all.sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.ts-b.ts);
- const q=v=>/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
- lines.push('','Data;Tipo;Categoria;Pagamento;Descrição;Valor');
- all.forEach(e=>lines.push([e.day.split('-').reverse().join('/'),TN[e.t]||'Despesa',catName(e.t,e.c),e.p||'',e.d||'',(e.t==='d'?'-':'')+n(e.v)].map(x=>q(String(x))).join(';')));
- await saveFile(`financas-${yy}.csv`,'\ufeff'+lines.join('\n'),'text/csv');
-};
+$('ycsv').onclick=()=>{const c=today().slice(0,7);sendReport(String(yy)===c.slice(0,4)?c:yy+'-12')};
+
+/* ---------- relatório mensal (Excel) ---------- */
+const monthData=k=>k===ym?S:(ls.get('fin.m.'+k)||{entries:[],budget:null});
+const xd=day=>{const[a,b,c]=day.split('-').map(Number);return(Date.UTC(a,b-1,c)-Date.UTC(1899,11,30))/864e5};
+const byDay=(a,b)=>a.day<b.day?-1:a.day>b.day?1:(a.ts||0)-(b.ts||0);
+const H=t=>({v:t,s:'head'});
+function totals(E){const o={r:0,d:0,i:0};E.forEach(e=>o[e.t==='r'||e.t==='i'?e.t:'d']+=e.v);return o}
+function entryRows(E){return E.map(e=>[{v:xd(e.day),s:'date'},TN[e.t]||'Despesa',catName(e.t,e.c),e.p||'',e.d||'',{v:e.v,s:'cur'}])}
+function buildReport(k){
+ const[y,m]=k.split('-').map(Number),mn=MNL[m-1],M=monthData(k),E=(M.entries||[]).slice().sort(byDay);
+ const T=totals(E),B=M.budget??cfg.budget,Y=yearData(y).slice(0,m);
+ const YT={r:0,d:0,i:0};Y.forEach(o=>{YT.r+=o.r;YT.d+=o.d;YT.i+=o.iv});
+ // aba 1: resumo
+ const bc={},bp={};E.forEach(e=>{if(e.t!=='r'&&e.t!=='i'){bc[e.c]=(bc[e.c]||0)+e.v;const p=e.p||'Outro';bp[p]=(bp[p]||0)+e.v}});
+ const cs=Object.entries(bc).sort((a,b)=>b[1]-a[1]);
+ const r1=[[{v:`Relatório de ${mn.toLowerCase()} de ${y}`,s:'title'}],[`Gerado em ${today().split('-').reverse().join('/')} pelo app Finanças do mês`],[],
+  [H('Resumo do mês'),H('')],['Receitas',{v:T.r,s:'cur'}],['Despesas',{v:T.d,s:'cur'}],['Investido',{v:T.i,s:'cur'}],
+  [{v:'Sobra (receitas − despesas − investido)',s:'b'},{f:'B5-B6-B7',v:T.r-T.d-T.i,s:'bcur'}],
+  ['Orçamento de gastos',B?{v:B,s:'cur'}:'não definido'],['Orçamento usado',B?{f:'B6/B9',v:T.d/B,s:'pct'}:'—'],['Da receita foi investido',T.r?{f:'B7/B5',v:T.i/T.r,s:'pct'}:'—'],[],
+  [H('Despesas por categoria'),H('Valor'),H('% das despesas')]];
+ cs.forEach(([c,v])=>{const n=r1.length+1;r1.push([catName('d',c),{v,s:'cur'},{f:`B${n}/$B$6`,v:T.d?v/T.d:0,s:'pct'}])});
+ r1.push([],[H('Por forma de pagamento'),H('Valor')]);
+ Object.entries(bp).sort((a,b)=>b[1]-a[1]).forEach(([p,v])=>r1.push([p,{v,s:'cur'}]));
+ r1.push([],[H(`Acumulado do ano (janeiro a ${mn.toLowerCase()})`),H('')],['Receitas',{v:YT.r,s:'cur'}],['Despesas',{v:YT.d,s:'cur'}],['Investido',{v:YT.i,s:'cur'}],[{v:'Sobra',s:'b'},{v:YT.r-YT.d-YT.i,s:'bcur'}],['Média de gastos por mês',{v:YT.d/m,s:'cur'}]);
+ // aba 2: lançamentos do mês
+ const n2=E.length+1,r2=[[H('Data'),H('Tipo'),H('Categoria'),H('Pagamento'),H('Descrição'),H('Valor')],...entryRows(E),[]];
+ ['Despesa','Receita','Investimento'].forEach((t,i)=>r2.push(['',{v:'Total de '+t.toLowerCase()+(t==='Despesa'?'s':t==='Receita'?'s':'s'),s:'b'},'','','',{f:`SUMIF(B2:B${n2},"${t}",F2:F${n2})`,v:[T.d,T.r,T.i][i],s:'bcur'}]));
+ // aba 3: acumulado mês a mês
+ const r3=[[H('Mês'),H('Receitas'),H('Despesas'),H('Investido'),H('Sobra'),H('Orçamento'),H('Orçamento usado')]];
+ Y.forEach((o,i)=>{const n=i+2,b=o.b??(o.n?cfg.budget:null);r3.push([MNL[i],{v:o.r,s:'cur'},{v:o.d,s:'cur'},{v:o.iv,s:'cur'},{f:`B${n}-C${n}-D${n}`,v:o.r-o.d-o.iv,s:'cur'},b?{v:b,s:'cur'}:'',b?{f:`C${n}/F${n}`,v:o.d/b,s:'pct'}:''])});
+ const L=Y.length+1;r3.push([{v:'Total',s:'b'},...['B','C','D','E','F'].map((c,i)=>({f:`SUM(${c}2:${c}${L})`,v:[YT.r,YT.d,YT.i,YT.r-YT.d-YT.i,Y.reduce((s,o)=>s+((o.b??(o.n?cfg.budget:0))||0),0)][i],s:'bcur'})),'']);
+ r3.push([{v:'Média por mês',s:'b'},...['B','C','D','E'].map((c,i)=>({f:`AVERAGE(${c}2:${c}${L})`,v:[YT.r,YT.d,YT.i,YT.r-YT.d-YT.i][i]/m,s:'bcur'}))]);
+ // aba 4: categorias por mês
+ const cats=DC.filter(([c])=>Y.some(o=>o.bc[c]));
+ const lc=xlsxCol(m+1),r4=[[H('Categoria'),...MNL.slice(0,m).map(H),H('Total no ano')]];
+ cats.forEach(([c,nm],i)=>{const n=i+2,vals=Y.map(o=>o.bc[c]||0);r4.push([nm,...vals.map(v=>({v,s:'cur'})),{f:`SUM(B${n}:${lc}${n})`,v:vals.reduce((a,b)=>a+b,0),s:'bcur'}])});
+ const L4=cats.length+1;r4.push([{v:'Total',s:'b'},...Y.map((o,i)=>({f:`SUM(${xlsxCol(i+1)}2:${xlsxCol(i+1)}${L4})`,v:o.d,s:'bcur'})),{f:`SUM(${xlsxCol(m+1)}2:${xlsxCol(m+1)}${L4})`,v:YT.d,s:'bcur'}]);
+ // aba 5: lançamentos do ano
+ const all=[];Y.forEach(o=>(monthData(o.k).entries||[]).forEach(e=>all.push(e)));all.sort(byDay);
+ const r5=[[H('Data'),H('Tipo'),H('Categoria'),H('Pagamento'),H('Descrição'),H('Valor')],...entryRows(all)];
+ const bytes=makeXlsx([
+  {name:'Resumo do mês',cols:[40,18,16],rows:r1},
+  {name:'Lançamentos do mês',cols:[12,14,22,12,32,14],rows:r2,freeze:1,filter:`A1:F${n2}`},
+  {name:'Acumulado do ano',cols:[14,15,15,15,15,15,16],rows:r3,freeze:1},
+  {name:'Categorias no ano',cols:[22,...Array(m).fill(13),15],rows:r4,freeze:1},
+  {name:'Lançamentos do ano',cols:[12,14,22,12,32,14],rows:r5,freeze:1,filter:`A1:F${all.length+1}`}]);
+ const top=cs[0];
+ const text=[`Fechamento de ${mn.toLowerCase()} de ${y}`,`Receitas: ${brl.format(T.r)}`,`Despesas: ${brl.format(T.d)}${B?` (${Math.round(T.d/B*100)}% do orçamento)`:''}`,`Investido: ${brl.format(T.i)}`,`Sobra: ${brl.format(T.r-T.d-T.i)}`,top?`Maior gasto: ${catName('d',top[0])} (${brl.format(top[1])})`:'',`No ano até ${mn.toLowerCase()}: gastos ${brl.format(YT.d)}, investido ${brl.format(YT.i)}, sobra ${brl.format(YT.r-YT.d-YT.i)}`].filter(Boolean).join('\n');
+ return{bytes,text,name:`Financas-${k}.xlsx`,T};
+}
+async function sendReport(k){
+ let r;try{r=buildReport(k)}catch(e){toast('Não deu para gerar o relatório: '+e.message,false);return false}
+ return saveFile(r.name,r.bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',r.text);
+}
+function checkClosing(){
+ const t=today();let[y,m]=t.split('-').map(Number);m--;if(m<1){m=12;y--}
+ const prev=y+'-'+pad(m),M=monthData(prev);
+ if(ls.get('fin.rep')===prev||ls.get('fin.snz')===t||!(M.entries||[]).length){$('close').hidden=true;return}
+ const T=totals(M.entries);
+ $('clT').textContent=`Fechamento de ${MNL[m-1].toLowerCase()} pronto`;
+ $('clS').textContent=`Gastos ${brl.format(T.d)} · investido ${brl.format(T.i)} · sobra ${brl.format(T.r-T.d-T.i)}. Excel com o mês e o acumulado do ano.`;
+ $('close').hidden=false;$('clGo').dataset.k=prev;
+}
+$('clGo').onclick=async()=>{const k=$('clGo').dataset.k;if(await sendReport(k)){ls.set('fin.rep',k);$('close').hidden=true;toast('Relatório gerado',false)}};
+$('clNo').onclick=()=>{ls.set('fin.snz',today());$('close').hidden=true};
 
 /* ---------- hot reload state + boot ---------- */
 function start(d){
  d=d||{};cfg=ls.get('fin.cfg')||cfg;
  if(d.ym){ym=d.ym;type=d.type||'d';cat=d.cat||cat;pay=d.pay||pay;editId=d.editId||null;fcat=d.fcat||'';$('val').value=d.v||'';$('desc').value=d.d||'';$('q').value=d.q||'';$('day').value=d.day||''}
- setType(type);setView(view);
+ setType(type);setView(view);checkClosing();
 }
 start({});
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

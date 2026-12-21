@@ -12,10 +12,11 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Finanças do mês</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#e2e2e2,#2b2b2b);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b}
+@font-face{font-family:Archivo;font-style:normal;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(archivo.woff2) format('woff2')}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+:root{color-scheme:light dark;--grn:light-dark(#0a7a3a,#3fcf7d);--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#e2e2e2,#2b2b2b);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -43,7 +44,7 @@ form{display:grid;gap:14px}
 .amt{display:flex;align-items:baseline;gap:10px;border-bottom:4px solid var(--ink);padding-bottom:4px}
 .amt span{font-size:clamp(28px,5vw,40px);font-weight:800;font-stretch:112%}
 #val{width:100%;border:0;background:none;font-size:clamp(44px,8vw,72px);font-weight:800;font-stretch:112%;line-height:1.05;padding:0;outline:none}
-#val::placeholder{color:var(--line)}
+#val::placeholder{color:light-dark(#c4c4c4,#4a4a4a)}
 .amt:focus-within{border-color:var(--red)}
 .lbl{font-size:13px;color:var(--mut);margin-bottom:6px;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -113,7 +114,8 @@ h2{margin:0 0 16px;font-size:clamp(20px,2.4vw,26px);font-weight:800;font-stretch
 .it small{display:block;color:var(--mut);font-size:13px}
 .it b{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .it b.in{color:var(--mut)}
-.it b.iv{color:var(--red)}
+.it b.iv{color:var(--grn)}
+.gr{color:var(--grn)}
 .it .ops{display:flex;gap:2px}
 .it .ops button{min-width:44px;min-height:44px;border:0;background:none;color:var(--mut);font-size:13px;text-decoration:underline}
 .it .ops button:hover{color:var(--ink)}
@@ -143,8 +145,8 @@ h2{margin:0 0 16px;font-size:clamp(20px,2.4vw,26px);font-weight:800;font-stretch
 .yt tfoot td{font-weight:800;border-bottom:0;border-top:3px solid var(--ink)}
 .yt .z{color:var(--line)}
 .h2b{margin-top:32px}
-.lg i.v{background:var(--red)}
-.yc .p i.v{background:var(--red)}
+.lg i.v{background:var(--grn)}
+.yc .p i.v{background:var(--grn)}
 @media(max-width:600px){.yt{font-size:13px}.yt td,.yt th{padding-left:6px}}
 footer{padding:20px 0 40px;font-size:13px;color:var(--mut)}
 footer p{margin:0 0 12px;max-width:70ch}
@@ -153,6 +155,39 @@ footer p{margin:0 0 12px;max-width:70ch}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;display:flex;gap:14px;align-items:center;font-size:15px;max-width:calc(100% - 32px);z-index:9}
 #toast[hidden]{display:none}
 #toast button{min-height:40px;border:0;background:var(--red);color:#fff;font-weight:700;padding:0 12px}
+.strip{display:none}
+.sh{display:flex;gap:6px;padding-bottom:2px;scrollbar-width:none}
+.sh::-webkit-scrollbar{display:none}
+.sh button{flex:none;min-height:40px;padding:6px 12px;border:1.5px dashed var(--mut);background:var(--bg);font-size:14px;white-space:nowrap}
+.sh button b{font-weight:700;margin-left:4px}
+#upd{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;display:flex;gap:14px;align-items:center;font-size:15px;max-width:calc(100% - 32px);z-index:10}
+#upd button{min-height:40px;border:0;background:var(--red);color:#fff;font-weight:700;padding:0 14px}
+@media(max-width:820px){
+ .strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);padding:10px 0}
+ .strip div+div{border-left:1px solid var(--line);padding-left:10px}
+ .strip small{display:block;font-size:12px;color:var(--mut)}
+ .strip b{font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+ .hero{padding-top:16px}
+}
+@media(max-width:600px){
+ header{border-top-width:6px}
+ .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 0 10px;border-bottom-width:2px}
+ h1{font-size:20px}
+ .vw{order:0;width:8.5em}
+ .vw button{min-height:36px;font-size:15px}
+ .nav{grid-column:1/-1}
+ .nav b{flex:1;min-width:0;font-size:17px}
+ .ib{width:44px;height:40px}
+ form{gap:10px}
+ .seg button{min-height:40px;font-size:15px}
+ .amt span{font-size:26px}
+ #val{font-size:46px}
+ .chips{gap:5px}
+ .chips button{min-height:38px;padding:5px 10px;font-size:14px}
+ .lbl{margin-bottom:4px}
+ input.f{min-height:44px}
+ .go{min-height:50px}
+}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 </style>
 </head>
@@ -167,12 +202,13 @@ footer p{margin:0 0 12px;max-width:70ch}
     <b id="mlabel">—</b>
     <button class="ib" id="next" aria-label="Próximo mês">›</button>
    </div>
-   <div id="st">Carregando…</div>
+   <div id="st" hidden></div>
   </div>
  </div>
 </header>
 <main class="wrap">
 <div id="mv">
+ <div class="strip" id="strip"><div><small>Gasto</small><b id="sG">—</b></div><div><small id="sRk">Resta</small><b id="sR">—</b></div><div><small id="sDk">Por dia</small><b id="sD">—</b></div></div>
  <div class="hero">
   <form id="fm" autocomplete="off">
    <div class="seg" role="group" aria-label="Tipo de lançamento">
@@ -181,10 +217,11 @@ footer p{margin:0 0 12px;max-width:70ch}
     <button type="button" id="tI" aria-pressed="false">Investimento</button>
    </div>
    <label class="amt" for="val"><span>R$</span><input id="val" inputmode="decimal" placeholder="0,00" aria-label="Valor" enterkeyhint="done"></label>
+   <div id="shw" hidden><span class="lbl">Frequentes — toque para preencher</span><div class="sh scroll" id="sh"></div></div>
    <div><span class="lbl">Categoria</span><div class="chips" id="cats"></div></div>
    <div id="payw"><span class="lbl">Pagamento</span><div class="chips" id="pays"></div></div>
    <div class="row2">
-    <div><label class="lbl" for="desc">Descrição</label><input class="f" id="desc" placeholder="Ex.: almoço com a equipe" maxlength="120"></div>
+    <div><label class="lbl" for="desc">Descrição</label><input class="f" id="desc" placeholder="Ex.: almoço, Uber" maxlength="120"></div>
     <div><label class="lbl" for="day">Data</label><input class="f" id="day" type="date"></div>
    </div>
    <div class="acts">
@@ -199,7 +236,7 @@ footer p{margin:0 0 12px;max-width:70ch}
    <div class="bl"><span id="pl1"></span><span id="pl2"></span></div>
    <div class="figs">
     <div><small>Receitas</small><strong id="fR">—</strong></div>
-    <div><small>Investido</small><strong id="fI">—</strong></div>
+    <div><small>Investido</small><strong class="gr" id="fI">—</strong></div>
     <div><small>Sobra do mês</small><strong id="fS">—</strong></div>
     <div><small>Da receita foi investido</small><strong id="fP">—</strong></div>
     <div><small>Orçamento de gastos</small><strong id="fB">—</strong>
@@ -245,7 +282,7 @@ footer p{margin:0 0 12px;max-width:70ch}
   </div>
   <div class="figs yf">
    <div><small>Receitas no ano</small><strong id="yR">—</strong></div>
-   <div><small>Investido no ano</small><strong id="yI">—</strong></div>
+   <div><small>Investido no ano</small><strong class="gr" id="yI">—</strong></div>
    <div><small>Sobra do ano</small><strong id="yS">—</strong></div>
    <div><small>Da receita foi investido</small><strong id="yP">—</strong></div>
    <div><small>Média de gastos por mês</small><strong id="yM">—</strong></div>
@@ -269,6 +306,7 @@ footer p{margin:0 0 12px;max-width:70ch}
 </div>
 </main>
 <footer class="wrap" id="ft"><p>Dica: digite o valor, toque na categoria e tecle Enter. A categoria, o pagamento e a data ficam para o próximo lançamento.</p><div class="bk"><button id="bk" type="button">Fazer backup</button><label class="bkl" for="rf">Restaurar backup</label><input id="rf" type="file" accept=".json,application/json" hidden></div><p>Os dados ficam só neste iPhone, dentro deste app. Se você remover o app da Tela de Início ou trocar de celular, os lançamentos somem. Faça um backup de vez em quando e guarde no app Arquivos.</p></footer>
+<div id="upd" hidden role="status"><span>Nova versão do app pronta.</span><button id="updb" type="button">Atualizar</button></div>
 <div id="toast" hidden role="status"><span id="tm"></span><button id="tu" type="button">Desfazer</button></div>
 
 <script>
@@ -341,7 +379,7 @@ function restore(o){
 function setType(t){
  type=t;$('tD').setAttribute('aria-pressed',t==='d');$('tR').setAttribute('aria-pressed',t==='r');$('tI').setAttribute('aria-pressed',t==='i');
  const list=CL(t);if(!list.some(x=>x[0]===cat))cat=list[0][0];
- $('payw').hidden=t!=='d';drawForm();
+ $('payw').hidden=t!=='d';drawForm();drawShort();
 }
 function drawForm(){
  const list=CL(type);
@@ -386,6 +424,17 @@ function toast(msg,undo){
 }
 
 /* ---------- render ---------- */
+let SH=[];
+function drawShort(){
+ const[y,m]=ym.split('-').map(Number);
+ const keys=[0,1,2].map(i=>{let mm=m-i,y2=y;if(mm<1){mm+=12;y2--}return y2+'-'+pad(mm)});
+ const all=[];keys.forEach(k=>{const src=k===ym?S:ls.get('fin.m.'+k);(src?.entries||[]).forEach(e=>{if((e.t||'d')===type)all.push(e)})});
+ const g=new Map();
+ all.sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.ts-b.ts).forEach(e=>{const k=e.c+'|'+(e.d||'').trim().toLowerCase(),o=g.get(k)||{n:0};o.n++;o.e=e;g.set(k,o)});
+ SH=[...g.values()].filter(o=>o.n>=2).sort((a,b)=>b.n-a.n).slice(0,8).map(o=>o.e);
+ $('shw').hidden=!SH.length||!!editId;
+ $('sh').innerHTML=SH.map((e,i)=>`<button type="button" data-s="${i}">${esc(e.d||catName(e.t,e.c))}<b>${brl.format(e.v)}</b></button>`).join('');
+}
 function render(){
  const{y,m,days}=monthBounds(ym);
  {const ml=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});$('mlabel').textContent=ml.charAt(0).toUpperCase()+ml.slice(1)}
@@ -416,6 +465,11 @@ function render(){
   $('fB').textContent='—';$('be').textContent='Definir';
   $('fDk').textContent='Média por dia';$('fD').textContent=brl.format(D/Math.max(elapsed,1));$('fD').className='';
  }
+ $('sG').textContent=brl.format(D);
+ if(B>0){$('sRk').textContent='Resta';$('sR').textContent=brl.format(B-D);$('sR').className=B-D<0?'neg':''}
+ else{$('sRk').textContent='Sobra';$('sR').textContent=brl.format(sal);$('sR').className=sal<0?'neg':''}
+ $('sDk').textContent=$('fDk').textContent.startsWith('Pode')?'Pode por dia':'Média por dia';$('sD').textContent=$('fD').textContent;$('sD').className=$('fD').className;
+ drawShort();
  // categories
  const bc={};dsp.forEach(e=>bc[e.c]=(bc[e.c]||0)+e.v);
  const cs=Object.entries(bc).sort((a,b)=>b[1]-a[1]),mx=cs[0]?.[1]||1;
@@ -448,6 +502,7 @@ function render(){
 
 /* ---------- events ---------- */
 $('fm').addEventListener('submit',submit);
+$('sh').onclick=e=>{const b=e.target.closest('[data-s]'),en=b&&SH[+b.dataset.s];if(!en)return;cat=en.c;if(en.p)pay=en.p;$('val').value=en.v.toFixed(2).replace('.',',');$('desc').value=en.d||'';drawForm();$('go').focus({preventScroll:true})};
 $('tD').onclick=()=>setType('d');$('tR').onclick=()=>setType('r');$('tI').onclick=()=>setType('i');
 $('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;drawForm();$('val').value?$('go').focus():$('val').focus()}};
 $('pays').onclick=e=>{const b=e.target.closest('[data-p]');if(b){pay=b.dataset.p;drawForm()}};
@@ -547,8 +602,10 @@ function start(d){
 start({});
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='updated')$('upd').hidden=false});
+$('updb').onclick=()=>location.reload();
 
-status(canStore?'Salvo só neste iPhone — funciona sem internet. Faça backup de vez em quando.':'Este navegador não deixa salvar: os lançamentos se perdem ao fechar a página.');
+if(!canStore){$('st').hidden=false;status('Este navegador não deixa salvar: os lançamentos se perdem ao fechar a página.')}
 
 $('bk').onclick=async()=>{
  const json=JSON.stringify(backup());

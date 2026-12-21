@@ -1,7 +1,7 @@
 // Guarda o app no iPhone: abre na hora, mesmo sem internet.
 // Atualizações são baixadas em segundo plano e o app avisa quando há versão nova.
-const V = 'financas-v5';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'archivo.woff2', 'xlsx.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const V = 'financas-v6';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'archivo.woff2', 'xlsx.js?v=6', 'app.js?v=6', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
   if (r.mode === 'navigate') { e.respondWith(page(r, e)); return; }
   const url = new URL(r.url);
   if (url.origin === location.origin) {
-    e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(res => {
+    e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => {
       if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); }
       return res;
     })));
